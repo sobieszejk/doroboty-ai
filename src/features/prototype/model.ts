@@ -2,6 +2,7 @@ import { z } from "zod";
 import marketplace from "./data/marketplace.json" with { type: "json" };
 import people from "./data/people.json" with { type: "json" };
 import type { JobWithCompany } from "@/features/jobs/types";
+import { scenarioApplications, scenarioPeople } from "./start-with";
 
 const id = z
   .string()
@@ -72,6 +73,7 @@ const personSchema = profileSchema.extend({
   cv: text,
   exampleScore: z.number().int().min(0).max(100),
   exampleSummary: text,
+  scenario: z.boolean().optional(),
 });
 export const stages = [
   "submitted",
@@ -220,7 +222,7 @@ export function initialState(): State {
     version: 1,
     activePersonId: null,
     ...marketplace,
-    people,
+    people: [...people, ...scenarioPeople],
     applications: [],
     saved: [],
     drafts: [],
@@ -244,6 +246,7 @@ export function initialState(): State {
     stage: "submitted",
     events: [{ stage: "submitted", at: "2026-11-02T09:00:00.000Z", note: "" }],
   });
+  state.applications.push(...scenarioApplications);
   return stateSchema.parse(state);
 }
 export function publishedJobs(state: State): JobWithCompany[] {

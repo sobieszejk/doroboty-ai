@@ -15,6 +15,7 @@ import { PageTitle, Empty, NotFound, Notice } from "./shell";
 import { CvAttachment } from "./cv-attachment";
 import { MatchScore } from "./match-score";
 import { RecruitingApplication } from "./recruiting-application";
+import { startWith } from "./start-with";
 import { CandidateApplication } from "./candidate-application";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -33,8 +34,8 @@ export function PersonPicker() {
   const audience = params.get("audience");
   const people =
     audience === "candidate" || audience === "employer"
-      ? state.people.filter((person) => person.role === audience)
-      : state.people;
+      ? state.people.filter((person) => person.role === audience && !person.scenario)
+      : state.people.filter((person) => !person.scenario);
   const safeNext = next && /^\/(?!\/)/.test(next) && !next.startsWith("/auth") ? next : null;
   return (
     <section className="prototype-section max-w-4xl">
@@ -410,6 +411,62 @@ export function ApplyPage() {
     </section>
   );
 }
+function StartWithCard() {
+  const { state } = usePrototype();
+  const person = currentPerson(state)!;
+  const job = state.jobs.find((j) => j.id === startWith.jobId);
+  if (!job || job.companyId !== person.companyId) return null;
+  const byId = new Map(state.applications.map((a) => [a.id, a]));
+  const picks = startWith.picks.filter((p) => byId.has(p.applicationId));
+  if (!picks.length) return null;
+  const uncovered = state.applications.filter(
+    (a) => a.jobId === job.id && !startWith.considered.includes(a.id),
+  );
+  return (
+    <section className="prototype-panel mb-6" aria-labelledby="start-with-title">
+      <h2 id="start-with-title" className="text-2xl">
+        Od kogo zacząć · {job.title}
+      </h2>
+      <p className="mt-2 text-muted-foreground">
+        Symulacja — rekomendacja przygotowana ręcznie, nie wyliczona przez AI. Porządkuje informacje
+        z {startWith.considered.length} zgłoszeń; decyzja należy do Ciebie.
+      </p>
+      <ol className="mt-4 space-y-5">
+        {picks.map((p, i) => {
+          const a = byId.get(p.applicationId)!;
+          return (
+            <li key={p.applicationId}>
+              <p>
+                {i + 1}.{" "}
+                <Link
+                  className="font-semibold text-[var(--gui-link)]"
+                  to={`/app/kandydaci/${a.id}`}
+                >
+                  {a.candidateName}
+                </Link>{" "}
+                · {stageLabels[a.stage]} · dopasowanie {a.score}
+              </p>
+              <p className="mt-1">{p.reason}</p>
+              <p className="mt-1 text-muted-foreground">Z aplikacji: „{p.evidence}”</p>
+              <p className="mt-1 text-muted-foreground">Różnica: {p.difference}</p>
+              <ul className="mt-1 list-disc pl-6">
+                {p.questions.map((q) => (
+                  <li key={q}>{q}</li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
+      {uncovered.length > 0 && (
+        <p className="mt-4 text-muted-foreground">
+          Nowe zgłoszenia, których propozycja nie uwzględnia:{" "}
+          {uncovered.map((a) => a.candidateName).join(", ")}.
+        </p>
+      )}
+    </section>
+  );
+}
 export function ApplicationsPage({ employer = false }: { employer?: boolean }) {
   const { state } = usePrototype();
   const person = currentPerson(state)!;
@@ -430,6 +487,7 @@ export function ApplicationsPage({ employer = false }: { employer?: boolean }) {
           <CheckCircle2 className="inline size-5" /> Aplikacja została wysłana.
         </Notice>
       )}
+      {employer && <StartWithCard />}
       <Field label={employer ? "Szukaj kandydata lub oferty" : "Szukaj oferty"}>
         <Input value={query} onChange={(e) => setQuery(e.target.value)} />
       </Field>

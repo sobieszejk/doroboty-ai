@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { initialState, transition, stateSchema, type State } from "./model";
+import { startWith } from "./start-with";
 const time = "2026-11-03T10:00:00.000Z";
 function as(state: State, id: string) {
   return transition(state, { type: "select_person", id });
@@ -20,6 +21,16 @@ function submitted() {
     "application-anna",
   );
 }
+describe("start-with recommendation", () => {
+  it("quotes evidence verbatim from considered applications", () => {
+    const s = initialState();
+    for (const pick of startWith.picks) {
+      const a = s.applications.find((x) => x.id === pick.applicationId)!;
+      expect(startWith.considered).toContain(a.id);
+      expect(`${a.answer} ${a.cv}`).toContain(pick.evidence);
+    }
+  });
+});
 describe("coherent browser scenario", () => {
   it("requires approval and prevents duplicate applications", () => {
     const s = as(initialState(), "candidate-anna");
@@ -33,7 +44,7 @@ describe("coherent browser scenario", () => {
     };
     expect(() => transition(s, input, time)).toThrow("Zatwierdź");
     expect(() => transition(submitted(), { ...input, consent: true }, time)).toThrow("już wysłana");
-    expect(s.applications).toHaveLength(1);
+    expect(s.applications).toHaveLength(initialState().applications.length);
   });
   it("preserves approved sources while profile and notes evolve", () => {
     const s = submitted();
