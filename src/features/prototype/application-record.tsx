@@ -110,7 +110,7 @@ export function ApplicationRecord({
               }))}
             />
           </section>
-          <section className="record-summary" aria-labelledby="summary-heading">
+          <section className="record-summary ph-no-capture" aria-labelledby="summary-heading">
             <h2 id="summary-heading">Podsumowanie</h2>
             <p>{application.summary}</p>
           </section>
